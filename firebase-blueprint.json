@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, preferences, and cumulative eco-gamification stats (private PII isolated to owner).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "householdSize": {
+          "type": "integer"
+        },
+        "optInLeaderboard": {
+          "type": "boolean"
+        },
+        "totalPoints": {
+          "type": "integer"
+        },
+        "lifetimePointsEarned": {
+          "type": "integer"
+        },
+        "totalScans": {
+          "type": "integer"
+        },
+        "totalDisposals": {
+          "type": "integer"
+        },
+        "co2SavedKg": {
+          "type": "number"
+        },
+        "ecoTier": {
+          "type": "string",
+          "enum": ["Seedling", "Sprout", "Steward", "Guardian", "Canopy Architect"]
+        },
+        "currentStreakDays": {
+          "type": "integer"
+        },
+        "longestStreakDays": {
+          "type": "integer"
+        },
+        "lastScanDate": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "earnedBadges": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "optInLeaderboard",
+        "totalPoints",
+        "lifetimePointsEarned",
+        "totalScans",
+        "totalDisposals",
+        "co2SavedKg",
+        "ecoTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Publicly readable (to signed-in users) recycler leaderboard entry containing zero PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ecoTier": {
+          "type": "string",
+          "enum": ["Seedling", "Sprout", "Steward", "Guardian", "Canopy Architect"]
+        },
+        "optInLeaderboard": {
+          "type": "boolean"
+        },
+        "totalPoints": {
+          "type": "integer"
+        },
+        "lifetimePointsEarned": {
+          "type": "integer"
+        },
+        "totalScans": {
+          "type": "integer"
+        },
+        "totalDisposals": {
+          "type": "integer"
+        },
+        "co2SavedKg": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "ecoTier",
+        "optInLeaderboard",
+        "totalPoints",
+        "lifetimePointsEarned",
+        "totalScans",
+        "totalDisposals",
+        "co2SavedKg",
+        "updatedAt"
+      ]
+    },
+    "WasteScan": {
+      "title": "WasteScan",
+      "description": "Individual AI waste classification scan record with disposal verification and awarded eco-points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "materialCategory": {
+          "type": "string",
+          "enum": [
+            "Plastic",
+            "Paper",
+            "Cardboard",
+            "Glass",
+            "Metal",
+            "Organic waste",
+            "Electronic waste",
+            "Textile",
+            "Rubber",
+            "Mixed waste",
+            "Other"
+          ]
+        },
+        "identifiedObject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "confidenceScore": {
+          "type": "number"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "recyclability": {
+          "type": "string",
+          "enum": [
+            "Recyclable",
+            "Conditionally Recyclable",
+            "Compostable",
+            "Special Disposal Required",
+            "Non-Recyclable"
+          ]
+        },
+        "disposalMethod": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "reuseSuggestions": {
+          "type": "array"
+        },
+        "environmentalTips": {
+          "type": "array"
+        },
+        "disposalConfirmed": {
+          "type": "boolean"
+        },
+        "pointsAwarded": {
+          "type": "integer"
+        },
+        "co2SavedKg": {
+          "type": "number"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["camera", "upload", "sample"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "materialCategory",
+        "identifiedObject",
+        "confidenceScore",
+        "explanation",
+        "recyclability",
+        "disposalMethod",
+        "reuseSuggestions",
+        "environmentalTips",
+        "disposalConfirmed",
+        "pointsAwarded",
+        "co2SavedKg",
+        "sourceType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RewardRedemption": {
+      "title": "RewardRedemption",
+      "description": "Eco-reward redemption record claiming cumulative user points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "pointsCost": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["claimed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "rewardId",
+        "rewardTitle",
+        "pointsCost",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile containing email, preferences, and point ledger."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Signed-in public recycler leaderboard entries with zero PII."
+    },
+    "/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/WasteScan" },
+      "description": "Owner-only waste classification scan records and disposal confirmations."
+    },
+    "/redemptions/{redemptionId}": {
+      "schema": { "$ref": "#/entities/RewardRedemption" },
+      "description": "Owner-only reward redemption records."
+    }
+  }
+}

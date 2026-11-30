@@ -1,0 +1,446 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEcoTier(tier) {
+      return tier in ['Seedling', 'Sprout', 'Steward', 'Guardian', 'Canopy Architect'];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Plastic',
+        'Paper',
+        'Cardboard',
+        'Glass',
+        'Metal',
+        'Organic waste',
+        'Electronic waste',
+        'Textile',
+        'Rubber',
+        'Mixed waste',
+        'Other'
+      ];
+    }
+
+    function isValidRecyclability(rec) {
+      return rec in [
+        'Recyclable',
+        'Conditionally Recyclable',
+        'Compostable',
+        'Special Disposal Required',
+        'Non-Recyclable'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'email',
+        'optInLeaderboard',
+        'totalPoints',
+        'lifetimePointsEarned',
+        'totalScans',
+        'totalDisposals',
+        'co2SavedKg',
+        'ecoTier',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'email',
+        'location',
+        'householdSize',
+        'optInLeaderboard',
+        'totalPoints',
+        'lifetimePointsEarned',
+        'totalScans',
+        'totalDisposals',
+        'co2SavedKg',
+        'ecoTier',
+        'currentStreakDays',
+        'longestStreakDays',
+        'lastScanDate',
+        'earnedBadges',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      isValidId(data.uid) &&
+      data.displayName is string &&
+      data.displayName.size() >= 1 &&
+      data.displayName.size() <= 80 &&
+      data.email is string &&
+      data.email.size() >= 3 &&
+      data.email.size() <= 120 &&
+      (!('location' in data) || (data.location is string && data.location.size() <= 100)) &&
+      (!('householdSize' in data) || (data.householdSize is int && data.householdSize >= 1 && data.householdSize <= 20)) &&
+      (!('currentStreakDays' in data) || (data.currentStreakDays is int && data.currentStreakDays >= 0 && data.currentStreakDays <= 3650)) &&
+      (!('longestStreakDays' in data) || (data.longestStreakDays is int && data.longestStreakDays >= 0 && data.longestStreakDays <= 3650)) &&
+      (!('lastScanDate' in data) || (data.lastScanDate is string && data.lastScanDate.size() <= 10 && data.lastScanDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$'))) &&
+      (!('earnedBadges' in data) || (data.earnedBadges is list && data.earnedBadges.size() <= 20 && (data.earnedBadges.size() == 0 || (data.earnedBadges[0] is string && data.earnedBadges[0].size() <= 64)))) &&
+      data.optInLeaderboard is bool &&
+      data.totalPoints is int &&
+      data.totalPoints >= 0 &&
+      data.totalPoints <= 10000000 &&
+      data.lifetimePointsEarned is int &&
+      data.lifetimePointsEarned >= data.totalPoints &&
+      data.lifetimePointsEarned <= 10000000 &&
+      data.totalScans is int &&
+      data.totalScans >= 0 &&
+      data.totalScans <= 1000000 &&
+      data.totalDisposals is int &&
+      data.totalDisposals >= 0 &&
+      data.totalDisposals <= data.totalScans &&
+      data.co2SavedKg is number &&
+      data.co2SavedKg >= 0 &&
+      data.co2SavedKg <= 1000000 &&
+      isValidEcoTier(data.ecoTier) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'ecoTier',
+        'optInLeaderboard',
+        'totalPoints',
+        'lifetimePointsEarned',
+        'totalScans',
+        'totalDisposals',
+        'co2SavedKg',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'ecoTier',
+        'optInLeaderboard',
+        'totalPoints',
+        'lifetimePointsEarned',
+        'totalScans',
+        'totalDisposals',
+        'co2SavedKg',
+        'updatedAt'
+      ]) &&
+      data.uid == userId &&
+      isValidId(data.uid) &&
+      data.displayName is string &&
+      data.displayName.size() >= 1 &&
+      data.displayName.size() <= 80 &&
+      isValidEcoTier(data.ecoTier) &&
+      data.optInLeaderboard is bool &&
+      data.totalPoints is int &&
+      data.totalPoints >= 0 &&
+      data.totalPoints <= 10000000 &&
+      data.lifetimePointsEarned is int &&
+      data.lifetimePointsEarned >= data.totalPoints &&
+      data.lifetimePointsEarned <= 10000000 &&
+      data.totalScans is int &&
+      data.totalScans >= 0 &&
+      data.totalScans <= 1000000 &&
+      data.totalDisposals is int &&
+      data.totalDisposals >= 0 &&
+      data.totalDisposals <= data.totalScans &&
+      data.co2SavedKg is number &&
+      data.co2SavedKg >= 0 &&
+      data.co2SavedKg <= 1000000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidWasteScan(data, scanId) {
+      return data.keys().hasAll([
+        'id',
+        'userId',
+        'materialCategory',
+        'identifiedObject',
+        'confidenceScore',
+        'explanation',
+        'recyclability',
+        'disposalMethod',
+        'reuseSuggestions',
+        'environmentalTips',
+        'disposalConfirmed',
+        'pointsAwarded',
+        'co2SavedKg',
+        'sourceType',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'userId',
+        'materialCategory',
+        'identifiedObject',
+        'confidenceScore',
+        'explanation',
+        'recyclability',
+        'disposalMethod',
+        'reuseSuggestions',
+        'environmentalTips',
+        'disposalConfirmed',
+        'pointsAwarded',
+        'co2SavedKg',
+        'sourceType',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.id == scanId &&
+      isValidId(data.id) &&
+      data.userId == request.auth.uid &&
+      isValidId(data.userId) &&
+      isValidCategory(data.materialCategory) &&
+      data.identifiedObject is string &&
+      data.identifiedObject.size() >= 1 &&
+      data.identifiedObject.size() <= 140 &&
+      data.confidenceScore is number &&
+      data.confidenceScore >= 0 &&
+      data.confidenceScore <= 100 &&
+      data.explanation is string &&
+      data.explanation.size() >= 1 &&
+      data.explanation.size() <= 800 &&
+      isValidRecyclability(data.recyclability) &&
+      data.disposalMethod is string &&
+      data.disposalMethod.size() >= 1 &&
+      data.disposalMethod.size() <= 500 &&
+      data.reuseSuggestions is list &&
+      data.reuseSuggestions.size() >= 1 &&
+      data.reuseSuggestions.size() <= 5 &&
+      data.reuseSuggestions[0] is string &&
+      data.reuseSuggestions[0].size() <= 240 &&
+      data.environmentalTips is list &&
+      data.environmentalTips.size() >= 1 &&
+      data.environmentalTips.size() <= 5 &&
+      data.environmentalTips[0] is string &&
+      data.environmentalTips[0].size() <= 240 &&
+      data.disposalConfirmed is bool &&
+      data.pointsAwarded is int &&
+      data.pointsAwarded >= 0 &&
+      data.pointsAwarded <= 200 &&
+      data.co2SavedKg is number &&
+      data.co2SavedKg >= 0 &&
+      data.co2SavedKg <= 50 &&
+      data.sourceType in ['camera', 'upload', 'sample'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidRedemption(data, redemptionId) {
+      return data.keys().hasAll([
+        'id',
+        'userId',
+        'rewardId',
+        'rewardTitle',
+        'pointsCost',
+        'status',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'userId',
+        'rewardId',
+        'rewardTitle',
+        'pointsCost',
+        'status',
+        'createdAt'
+      ]) &&
+      data.id == redemptionId &&
+      isValidId(data.id) &&
+      data.userId == request.auth.uid &&
+      isValidId(data.userId) &&
+      isValidId(data.rewardId) &&
+      data.rewardId.size() <= 64 &&
+      data.rewardTitle is string &&
+      data.rewardTitle.size() >= 1 &&
+      data.rewardTitle.size() <= 120 &&
+      data.pointsCost is int &&
+      data.pointsCost >= 1 &&
+      data.pointsCost <= 100000 &&
+      data.status == 'claimed' &&
+      data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().totalPoints == 0 &&
+        incoming().lifetimePointsEarned == 0 &&
+        incoming().totalScans == 0 &&
+        incoming().totalDisposals == 0 &&
+        incoming().co2SavedKg == 0 &&
+        incoming().ecoTier == 'Seedling' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'location',
+            'householdSize',
+            'optInLeaderboard',
+            'updatedAt'
+          ]) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPoints',
+              'lifetimePointsEarned',
+              'totalScans',
+              'totalDisposals',
+              'co2SavedKg',
+              'ecoTier',
+              'currentStreakDays',
+              'longestStreakDays',
+              'lastScanDate',
+              'earnedBadges',
+              'updatedAt'
+            ]) &&
+            incoming().lifetimePointsEarned >= existing().lifetimePointsEarned &&
+            (incoming().lifetimePointsEarned - existing().lifetimePointsEarned) <= 200 &&
+            incoming().totalScans >= existing().totalScans &&
+            (incoming().totalScans - existing().totalScans) <= 1 &&
+            incoming().totalDisposals >= existing().totalDisposals &&
+            (incoming().totalDisposals - existing().totalDisposals) <= 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPoints',
+              'updatedAt'
+            ]) &&
+            incoming().totalPoints < existing().totalPoints &&
+            incoming().totalPoints >= 0
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (resource.data.optInLeaderboard == true || request.auth.uid == userId);
+      allow list: if isSignedIn() && resource.data.optInLeaderboard == true;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().totalPoints == 0 &&
+        incoming().lifetimePointsEarned == 0 &&
+        incoming().totalScans == 0 &&
+        incoming().totalDisposals == 0 &&
+        incoming().co2SavedKg == 0 &&
+        incoming().ecoTier == 'Seedling' &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'optInLeaderboard',
+            'updatedAt'
+          ]) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPoints',
+              'lifetimePointsEarned',
+              'totalScans',
+              'totalDisposals',
+              'co2SavedKg',
+              'ecoTier',
+              'updatedAt'
+            ]) &&
+            incoming().lifetimePointsEarned >= existing().lifetimePointsEarned &&
+            (incoming().lifetimePointsEarned - existing().lifetimePointsEarned) <= 200 &&
+            incoming().totalScans >= existing().totalScans &&
+            (incoming().totalScans - existing().totalScans) <= 1 &&
+            incoming().totalDisposals >= existing().totalDisposals &&
+            (incoming().totalDisposals - existing().totalDisposals) <= 1
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPoints',
+              'updatedAt'
+            ]) &&
+            incoming().totalPoints < existing().totalPoints &&
+            incoming().totalPoints >= 0
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /scans/{scanId} {
+      allow get: if isSignedIn() && isValidId(scanId) && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(scanId) &&
+        isValidWasteScan(incoming(), scanId) &&
+        incoming().disposalConfirmed == false &&
+        incoming().pointsAwarded <= 50 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(scanId) &&
+        isValidWasteScan(incoming(), scanId) &&
+        existing().userId == request.auth.uid &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existing().disposalConfirmed == false &&
+        incoming().disposalConfirmed == true &&
+        incoming().pointsAwarded >= existing().pointsAwarded &&
+        (incoming().pointsAwarded - existing().pointsAwarded) <= 100 &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'disposalConfirmed',
+          'pointsAwarded',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(scanId) && resource.data.userId == request.auth.uid;
+    }
+
+    match /redemptions/{redemptionId} {
+      allow get: if isSignedIn() && isValidId(redemptionId) && resource.data.userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() &&
+        isValidId(redemptionId) &&
+        isValidRedemption(incoming(), redemptionId) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Remix EcoTrack AI",
+  "description": "Scan Smart. Recycle Better. Protect Tomorrow. AI-powered waste classification, recycling guidance, and eco-rewards platform.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
