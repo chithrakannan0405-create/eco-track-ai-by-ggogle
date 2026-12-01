@@ -48,7 +48,25 @@ function generateId(prefix: string): string {
   return `${prefix}_${rand}`;
 }
 
-export async function ensureUserProfileAndLeaderboard(
+const inflightProfileEnsure = new Map<string, Promise<void>>();
+
+export function ensureUserProfileAndLeaderboard(
+  user: User,
+  displayNameOverride?: string
+): Promise<void> {
+  const existingPromise = inflightProfileEnsure.get(user.uid);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const run = runEnsureUserProfileAndLeaderboard(user, displayNameOverride).finally(() => {
+    inflightProfileEnsure.delete(user.uid);
+  });
+  inflightProfileEnsure.set(user.uid, run);
+  return run;
+}
+
+async function runEnsureUserProfileAndLeaderboard(
   user: User,
   displayNameOverride?: string
 ): Promise<void> {

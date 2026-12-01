@@ -80,6 +80,10 @@ export function mapAuthErrorToFriendlyMessage(error: unknown): string {
       : '';
   const msg = error instanceof Error ? error.message : String(error ?? '');
 
+  if (code) {
+    console.error('Firebase Auth error:', code, msg);
+  }
+
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
     return 'Incorrect email or password. Please check your credentials and try again.';
   }
@@ -101,14 +105,26 @@ export function mapAuthErrorToFriendlyMessage(error: unknown): string {
   if (code === 'auth/popup-blocked') {
     return 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
   }
+  if (code === 'auth/unauthorized-domain') {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+    return `Domain "${host}" is not authorized for sign-in. Add it in Firebase Console (${firebaseConfig.projectId}) > Authentication > Settings > Authorized domains.`;
+  }
   if (code === 'auth/operation-not-allowed') {
     return 'Email/Password sign-in is not enabled yet in your Firebase project. Enable Email/Password under Firebase Console > Authentication > Sign-in method, or use Continue with Google.';
+  }
+  if (code === 'auth/app-not-authorized' || code === 'auth/invalid-api-key' || code.includes('api-key-not-valid')) {
+    return 'Firebase rejected the API key or domain restriction for this deployment. Check HTTP referrer restrictions for this API key in Google Cloud Console.';
   }
   if (code === 'auth/network-request-failed') {
     return 'Network connection error. Please check your internet connection and retry.';
   }
+  if (code === 'auth/internal-error') {
+    return 'Authentication could not complete. Check that third-party cookies/popups are allowed and this domain is authorized in Firebase Console.';
+  }
   if (msg.includes('Quota exceeded')) {
     return 'Daily database quota has been reached. Quota resets tomorrow.';
   }
-  return 'Unable to complete authentication right now. Please try again.';
+  return code
+    ? `Unable to complete authentication (${code}). Please try again.`
+    : 'Unable to complete authentication right now. Please try again.';
 }
