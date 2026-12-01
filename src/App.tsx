@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { Loader2, ScanLine } from 'lucide-react';
 import { auth } from './services/firebase';
 import {
@@ -74,6 +74,9 @@ function EcoTrackApp() {
   };
 
   useEffect(() => {
+    void getRedirectResult(auth).catch(() => {
+      // Redirect errors are handled if the user remains unauthenticated
+    });
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
       setAuthReady(true);

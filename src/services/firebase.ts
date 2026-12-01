@@ -80,10 +80,6 @@ export function mapAuthErrorToFriendlyMessage(error: unknown): string {
       : '';
   const msg = error instanceof Error ? error.message : String(error ?? '');
 
-  if (code) {
-    console.error('Firebase Auth error:', code, msg);
-  }
-
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
     return 'Incorrect email or password. Please check your credentials and try again.';
   }
@@ -103,7 +99,7 @@ export function mapAuthErrorToFriendlyMessage(error: unknown): string {
     return 'Google sign-in was cancelled before completing.';
   }
   if (code === 'auth/popup-blocked') {
-    return 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
+    return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again, or use Email/Password below.';
   }
   if (code === 'auth/unauthorized-domain') {
     const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';

@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   updateProfile,
 } from 'firebase/auth';
 import { Leaf, ArrowRight, Eye, EyeOff, ShieldCheck, ScanLine, Award, AlertCircle } from 'lucide-react';
@@ -22,17 +23,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ redirectNotice }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+
+  const isTopLevelWindow =
+    typeof window !== 'undefined' && (() => {
+      try {
+        return window.self === window.top;
+      } catch {
+        return false;
+      }
+    })();
 
   const switchMode = (nextMode: 'login' | 'register') => {
     setMode(nextMode);
     setError(null);
+    setPopupBlocked(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setPopupBlocked(false);
 
     const validationError =
       mode === 'login'
@@ -64,13 +77,33 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ redirectNotice }) => {
 
   const handleGoogleSignIn = async () => {
     setError(null);
+    setPopupBlocked(false);
     setIsSubmitting(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       await ensureUserProfileAndLeaderboard(cred.user);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: unknown }).code)
+          : '';
+      if (code === 'auth/popup-blocked') {
+        setPopupBlocked(true);
+      }
       setError(mapAuthErrorToFriendlyMessage(err));
     } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleRedirectSignIn = async () => {
+    setError(null);
+    setPopupBlocked(false);
+    setIsSubmitting(true);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      setError(mapAuthErrorToFriendlyMessage(err));
       setIsSubmitting(false);
     }
   };
@@ -247,7 +280,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ redirectNotice }) => {
                 className="mb-5 flex items-start gap-2.5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-xs leading-relaxed"
               >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
-                <span>{error}</span>
+                <div className="space-y-2 flex-1">
+                  <p>{error}</p>
+                  {popupBlocked && isTopLevelWindow && (
+                    <button
+                      type="button"
+                      onClick={handleGoogleRedirectSignIn}
+                      disabled={isSubmitting}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-red-300 text-red-900 font-semibold hover:bg-red-100/60 transition-colors cursor-pointer"
+                    >
+                      Continue with Redirect Sign-In
+                    </button>
+                  )}
+                  {popupBlocked && !isTopLevelWindow && (
+                    <p className="text-[11px] text-red-800">
+                      Tip: Allow popups for this site in your browser address bar, or open the app in its own browser tab.
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
